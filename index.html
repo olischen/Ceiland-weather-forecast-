@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eaf5ff">
+  <title>熹讚天氣預報｜熹國</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17385d;
+      --muted: #607b99;
+      --line: rgba(69, 118, 172, .13);
+      --card: rgba(255, 255, 255, .78);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background:
+        radial-gradient(ellipse at 12% 4%, rgba(255,255,255,.95), transparent 34rem),
+        linear-gradient(135deg, #eaf7ff 0%, #dceeff 48%, #e9edff 100%);
+    }
+    .page { width: min(100% - 32px, 1040px); margin: 0 auto; padding: 26px 0 40px; }
+    .topbar, .brand, .status, .hero, .city-row, .weather-head, .metric, .forecast-heading {
+      display: flex; align-items: center;
+    }
+    .topbar { justify-content: space-between; gap: 16px; margin-bottom: 34px; }
+    .brand { gap: 11px; font-weight: 800; letter-spacing: .04em; }
+    .brand-mark {
+      display: grid; place-items: center; width: 42px; height: 42px;
+      border-radius: 14px; color: white; font-size: 22px;
+      background: linear-gradient(145deg, #55a9ed, #3f6fce);
+      box-shadow: 0 7px 18px rgba(57, 119, 205, .25);
+    }
+    .status {
+      gap: 8px; padding: 9px 13px; border: 1px solid rgba(74, 133, 190, .15);
+      border-radius: 999px; color: #456d91; background: rgba(255,255,255,.55); font-size: 13px;
+    }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #55aa8a;
+      box-shadow: 0 0 0 4px rgba(85,170,138,.12);
+    }
+    .hero { justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 22px; }
+    .eyebrow { margin: 0 0 8px; color: #4e82b4; font-size: 13px; font-weight: 800; letter-spacing: .12em; }
+    h1 { margin: 0; font-size: clamp(30px, 5vw, 44px); letter-spacing: -.04em; }
+    .subtitle { margin: 9px 0 0; color: var(--muted); line-height: 1.6; }
+    .picker-stack { display: grid; gap: 10px; min-width: 230px; }
+    .city-picker { min-width: 190px; }
+    .city-picker[hidden] { display: none; }
+    .city-picker label { display: block; margin: 0 0 7px 3px; color: #56718d; font-size: 13px; font-weight: 700; }
+    select {
+      width: 100%; padding: 12px 40px 12px 14px; border: 1px solid rgba(66, 119, 173, .2);
+      border-radius: 13px; color: var(--ink); background: rgba(255,255,255,.86); font: inherit; font-weight: 700;
+    }
+    .panel {
+      border: 1px solid rgba(255,255,255,.82); border-radius: 24px; background: var(--card);
+      box-shadow: 0 15px 40px rgba(50, 103, 157, .08); backdrop-filter: blur(12px);
+    }
+    .today {
+      position: relative; overflow: hidden; padding: 27px; color: white;
+      background: linear-gradient(120deg, #3889da 0%, #3472cb 55%, #4c69c5 100%);
+      box-shadow: 0 18px 36px rgba(50, 110, 197, .22);
+    }
+    .today::after {
+      content: ""; position: absolute; width: 290px; height: 290px; right: -95px; top: -155px;
+      border-radius: 50%; background: rgba(255,255,255,.09);
+    }
+    .weather-head { position: relative; z-index: 1; justify-content: space-between; gap: 20px; }
+    .city-row { gap: 9px; color: rgba(255,255,255,.82); font-size: 14px; }
+    .city-row span { font-size: 18px; }
+    .today h2 { margin: 9px 0 4px; font-size: clamp(24px, 4vw, 32px); }
+    .date { margin: 0; color: rgba(255,255,255,.78); font-size: 14px; }
+    .weather-icon { font-size: clamp(62px, 10vw, 88px); line-height: 1; filter: drop-shadow(0 8px 12px rgba(16,50,110,.15)); }
+    .temperature {
+      position: relative; z-index: 1; margin: 19px 0 0; font-size: clamp(48px, 9vw, 72px);
+      font-weight: 750; letter-spacing: -.06em; line-height: 1;
+    }
+    .temperature small { margin-left: 7px; font-size: 20px; font-weight: 500; letter-spacing: 0; opacity: .82; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; margin-top: 15px; }
+    .metric { min-height: 88px; gap: 12px; padding: 16px; }
+    .metric-icon {
+      display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px;
+      border-radius: 13px; background: #edf6ff; font-size: 19px;
+    }
+    .metric-label { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; }
+    .metric strong { font-size: 16px; }
+    .metric.station strong { font-size: 13px; line-height: 1.35; }
+    .region { display: flex; align-items: flex-start; gap: 12px; margin-top: 15px; padding: 17px 19px; }
+    .region-icon { font-size: 21px; }
+    .region-title { margin: 0 0 4px; font-size: 14px; }
+    .region-text { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .forecast-section { margin-top: 26px; }
+    .forecast-heading { justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .forecast-heading h3 { margin: 0; font-size: 19px; }
+    .forecast-heading span { color: var(--muted); font-size: 13px; }
+    .forecast-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
+    .day-card { padding: 17px; }
+    .day-date { margin: 0; color: var(--muted); font-size: 13px; }
+    .day-main { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0; }
+    .day-icon { font-size: 34px; }
+    .day-condition { margin: 0 0 3px; font-size: 14px; font-weight: 700; }
+    .day-temps { margin: 0; color: var(--muted); font-size: 13px; }
+    .day-details { display: flex; gap: 13px; color: #577795; font-size: 12px; }
+    .day-alert { min-height: 32px; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); color: #597a98; font-size: 12px; line-height: 1.45; }
+    .alert {
+      display: flex; align-items: flex-start; gap: 12px; margin-top: 15px; padding: 17px 19px;
+      border-color: rgba(245, 187, 97, .28); background: rgba(255, 250, 237, .83);
+    }
+    .alert-symbol { font-size: 21px; }
+    .alert h3 { margin: 0 0 5px; font-size: 14px; color: #755a2c; }
+    .alert p { margin: 0; color: #806b48; font-size: 13px; line-height: 1.55; }
+    footer { margin-top: 23px; color: #7189a1; text-align: center; font-size: 12px; line-height: 1.6; }
+    @media (max-width: 640px) {
+      .page { width: min(100% - 22px, 520px); padding-top: 17px; }
+      .topbar { margin-bottom: 25px; }
+      .status { padding: 8px 10px; font-size: 11px; }
+      .hero { align-items: stretch; flex-direction: column; gap: 15px; }
+      .picker-stack { width: 100%; min-width: 0; }
+      .city-picker { width: 100%; min-width: 0; }
+      .today { padding: 22px; border-radius: 21px; }
+      .metrics { grid-template-columns: 1fr; gap: 9px; }
+      .metric { min-height: 72px; padding: 13px 15px; }
+      .forecast-grid { grid-template-columns: 1fr; }
+      .day-card { padding: 15px 17px; }
+      .day-main { justify-content: flex-start; }
+      .day-main > div { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">熹</div>
+        <span>熹國氣象台</span>
+      </div>
+      <div class="status"><span class="status-dot"></span>虛構世界・模擬預報</div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <p class="eyebrow">XI KINGDOM WEATHER</p>
+        <h1>熹讚天氣預報</h1>
+        <p class="subtitle">查看熹國各城市的天氣與沿岸提醒。</p>
+      </div>
+      <div class="picker-stack">
+        <div class="city-picker">
+          <label for="city-select">選擇城市</label>
+          <select id="city-select" aria-label="選擇熹國城市">
+            <option>熹讚市</option>
+            <option>神衫市</option>
+            <option>新又神市</option>
+            <option>北內市</option>
+            <option>讚山市</option>
+            <option>鑽石群島</option>
+          </select>
+        </div>
+        <div class="city-picker" id="district-picker" hidden>
+          <label for="district-select">行政區域</label>
+          <select id="district-select" aria-label="選擇熹讚市行政區域">
+            <option value="">全市概況</option>
+            <option value="金內區">金內區</option>
+            <option value="雙分區">雙分區</option>
+            <option value="讚張區">讚張區</option>
+            <option value="昀山區">昀山區</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <main>
+      <section class="today panel" aria-live="polite">
+        <div class="weather-head">
+          <div>
+            <div class="city-row"><span aria-hidden="true">📍</span><span id="region-label"></span></div>
+            <h2 id="city-name"></h2>
+            <p class="date" id="today-date"></p>
+          </div>
+          <div class="weather-icon" id="today-icon" aria-hidden="true"></div>
+        </div>
+        <p class="temperature"><span id="today-high"></span><small>°C / 最高</small></p>
+      </section>
+
+      <section class="metrics" aria-label="今日天氣資料">
+        <article class="metric panel">
+          <div class="metric-icon" aria-hidden="true">🌡️</div>
+          <div><span class="metric-label">今日低溫</span><strong><span id="today-low"></span>°C</strong></div>
+        </article>
+        <article class="metric panel">
+          <div class="metric-icon" aria-hidden="true">🌧️</div>
+          <div><span class="metric-label">降雨機率</span><strong><span id="today-rain"></span>%</strong></div>
+        </article>
+        <article class="metric panel">
+          <div class="metric-icon" aria-hidden="true">💨</div>
+          <div><span class="metric-label">平均風速</span><strong><span id="today-wind"></span> km/h</strong></div>
+        </article>
+      </section>
+
+      <section class="region panel">
+        <div class="region-icon" aria-hidden="true">🗺️</div>
+        <div>
+          <h3 class="region-title">地區與地形</h3>
+          <p class="region-text"><strong id="terrain-name"></strong>　｜　氣象站：<span id="station-name"></span></p>
+        </div>
+      </section>
+
+      <section class="forecast-section">
+        <div class="forecast-heading">
+          <h3>未來三日預報</h3>
+          <span>氣溫・降雨・風速</span>
+        </div>
+        <div class="forecast-grid" id="forecast-grid"></div>
+      </section>
+
+      <section class="alert panel">
+        <div class="alert-symbol" aria-hidden="true">⚠️</div>
+        <div>
+          <h3 id="alert-title">天氣提醒（模擬）</h3>
+          <p id="alert-text"></p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      本頁所有天氣數值與警報均為虛構示範資料，並非真實氣象觀測或預報。<br>
+      日期依照 iPad 或瀏覽器的目前日期顯示。
+    </footer>
+  </div>
+
+  <script>
+    const weatherData = {
+      "熹讚市": {
+        region: "熹國南部",
+        terrain: "南部岩岸；北側連接高山",
+        station: "熹讚海岸氣象站",
+        forecast: [
+          { low: 23, high: 29, rain: 20, wind: 18, condition: "多雲時晴", icon: "🌤️", alert: "北側高山午後留意局部陣雨" },
+          { low: 22, high: 28, rain: 40, wind: 21, condition: "午後短暫陣雨", icon: "🌦️", alert: "岩岸附近留意湧浪" },
+          { low: 24, high: 30, rain: 10, wind: 13, condition: "晴時多雲", icon: "☀️", alert: "無特別提醒" }
+        ],
+        districts: {
+          "金內區": {
+            terrain: "城市南部；經貿中心、熹讚塔等重要地點集中於此",
+            station: "金內區氣象站",
+            forecast: [
+              { low: 24, high: 31, rain: 10, wind: 12, condition: "晴時多雲", icon: "☀️", alert: "市區午後較熱，外出注意補水" },
+              { low: 24, high: 30, rain: 20, wind: 14, condition: "多雲時晴", icon: "🌤️", alert: "無特別提醒" },
+              { low: 25, high: 32, rain: 10, wind: 13, condition: "晴朗炎熱", icon: "☀️", alert: "重要商圈人潮較多，留意防曬" }
+            ]
+          },
+          "雙分區": {
+            terrain: "城市中心，人口最密集的區域",
+            station: "雙分區市中心氣象站",
+            forecast: [
+              { low: 25, high: 32, rain: 15, wind: 9, condition: "晴時多雲", icon: "🌤️", alert: "建築密集，午後體感溫度較高" },
+              { low: 25, high: 31, rain: 25, wind: 11, condition: "多雲", icon: "⛅", alert: "尖峰時段人潮較多" },
+              { low: 24, high: 32, rain: 10, wind: 10, condition: "晴朗炎熱", icon: "☀️", alert: "外出記得補充水分" }
+            ]
+          },
+          "讚張區": {
+            terrain: "鄰近雙分區，人口也較密集",
+            station: "讚張區氣象站",
+            forecast: [
+              { low: 24, high: 30, rain: 25, wind: 14, condition: "多雲時晴", icon: "🌤️", alert: "午後有短暫陣雨機會" },
+              { low: 23, high: 29, rain: 35, wind: 16, condition: "局部短暫雨", icon: "🌦️", alert: "通勤時段留意路面濕滑" },
+              { low: 24, high: 30, rain: 15, wind: 12, condition: "多雲", icon: "⛅", alert: "無特別提醒" }
+            ]
+          },
+          "昀山區": {
+            terrain: "山區有人居住，並有著名地標",
+            station: "昀山高地氣象站",
+            forecast: [
+              { low: 18, high: 24, rain: 45, wind: 20, condition: "山區多雲有雨", icon: "🌧️", alert: "山區午後易有陣雨，步道留意濕滑" },
+              { low: 17, high: 23, rain: 55, wind: 22, condition: "短暫陣雨", icon: "🌧️", alert: "前往地標請留意山區天候變化" },
+              { low: 18, high: 25, rain: 25, wind: 17, condition: "多雲時晴", icon: "🌥️", alert: "山區早晚較涼" }
+            ]
+          }
+        }
+      },
+      "神衫市": {
+        region: "熹國西部沿岸",
+        terrain: "沙岸",
+        station: "神衫沙岸氣象站",
+        forecast: [
+          { low: 24, high: 31, rain: 10, wind: 12, condition: "晴時多雲", icon: "☀️", alert: "沙岸日照較強，注意防曬" },
+          { low: 24, high: 30, rain: 20, wind: 15, condition: "多雲", icon: "⛅", alert: "海邊活動請留意浪況" },
+          { low: 23, high: 29, rain: 30, wind: 17, condition: "局部短暫雨", icon: "🌦️", alert: "午後可能有短暫降雨" }
+        ]
+      },
+      "新又神市": {
+        region: "熹國城市",
+        terrain: "全市為沙岸；北部與西部有山，南部是較和緩的丘陵",
+        station: "新又神市氣象站（模擬）",
+        forecast: [
+          { low: 21, high: 28, rain: 30, wind: 11, condition: "多雲", icon: "⛅", alert: "本市地形尚未設定，天氣數值為示範" },
+          { low: 20, high: 27, rain: 40, wind: 14, condition: "短暫陣雨", icon: "🌦️", alert: "午後有局部陣雨機會" },
+          { low: 22, high: 29, rain: 20, wind: 10, condition: "多雲時晴", icon: "🌤️", alert: "無特別提醒" }
+        ]
+      },
+      "北內市": {
+        region: "熹國北部盆地",
+        terrain: "面向大海，市內有沙灘",
+        station: "北內灣岸氣象站",
+        forecast: [
+          { low: 19, high: 26, rain: 40, wind: 23, condition: "多雲偶陣雨", icon: "🌦️", alert: "沿岸風勢較強，留意浪況" },
+          { low: 18, high: 25, rain: 50, wind: 25, condition: "短暫陣雨", icon: "🌧️", alert: "海邊活動請注意安全" },
+          { low: 20, high: 27, rain: 20, wind: 16, condition: "多雲時晴", icon: "🌤️", alert: "無特別提醒" }
+        ]
+      },
+      "讚山市": {
+        region: "熹國東部",
+        terrain: "東側面海，其餘方向被山脈環繞",
+        station: "讚山東岸氣象站",
+        forecast: [
+          { low: 18, high: 25, rain: 35, wind: 17, condition: "山區多雲", icon: "🌥️", alert: "迎風山區午後可能有雨" },
+          { low: 17, high: 24, rain: 50, wind: 20, condition: "短暫陣雨", icon: "🌧️", alert: "山區道路濕滑，行車留意" },
+          { low: 19, high: 26, rain: 20, wind: 14, condition: "多雲時晴", icon: "🌤️", alert: "無特別提醒" }
+        ]
+      },
+      "鑽石群島": {
+        region: "熹國外海離島",
+        terrain: "群島示範含四座島：兩座有沙灘、兩座沒有",
+        station: "鑽石群島中央氣象站",
+        forecast: [
+          { low: 25, high: 30, rain: 25, wind: 22, condition: "海上多雲時晴", icon: "🌤️", alert: "島嶼間風浪較大，搭船請留意海況" },
+          { low: 24, high: 29, rain: 35, wind: 26, condition: "沿岸短暫陣雨", icon: "🌦️", alert: "渡船與海上活動留意風浪" },
+          { low: 25, high: 31, rain: 15, wind: 18, condition: "晴時多雲", icon: "☀️", alert: "沙灘日照較強，注意防曬" }
+        ]
+      }
+    };
+
+    const citySelect = document.querySelector("#city-select");
+    const districtSelect = document.querySelector("#district-select");
+    const districtPicker = document.querySelector("#district-picker");
+
+    function formatDate(offset, options) {
+      const date = new Date();
+      date.setDate(date.getDate() + offset);
+      return new Intl.DateTimeFormat("zh-TW", options).format(date);
+    }
+
+    function renderForecast(cityName) {
+      const city = weatherData[cityName];
+      const districtName = cityName === "熹讚市" ? districtSelect.value : "";
+      const area = districtName ? city.districts[districtName] : city;
+      const today = area.forecast[0];
+
+      document.querySelector("#city-name").textContent = districtName ? cityName + "・" + districtName : cityName;
+      document.querySelector("#region-label").textContent = districtName ? city.region + "・行政區域" : city.region;
+      document.querySelector("#today-date").textContent =
+        formatDate(0, { year: "numeric", month: "long", day: "numeric", weekday: "long" }) +
+        "　・　今日模擬預報";
+      document.querySelector("#today-icon").textContent = today.icon;
+      document.querySelector("#today-high").textContent = today.high;
+      document.querySelector("#today-low").textContent = today.low;
+      document.querySelector("#today-rain").textContent = today.rain;
+      document.querySelector("#today-wind").textContent = today.wind;
+      document.querySelector("#terrain-name").textContent = area.terrain;
+      document.querySelector("#station-name").textContent = area.station;
+      document.querySelector("#alert-text").textContent = today.alert;
+
+      const forecastGrid = document.querySelector("#forecast-grid");
+      forecastGrid.innerHTML = area.forecast.map(function(day, index) {
+        const label = index === 0
+          ? "今天"
+          : formatDate(index, { month: "numeric", day: "numeric", weekday: "short" });
+        return '<article class="day-card panel">' +
+          '<p class="day-date">' + label + '</p>' +
+          '<div class="day-main">' +
+            '<span class="day-icon" aria-hidden="true">' + day.icon + '</span>' +
+            '<div><p class="day-condition">' + day.condition + '</p>' +
+            '<p class="day-temps">' + day.low + '° / ' + day.high + '°C</p></div>' +
+          '</div>' +
+          '<div class="day-details"><span>🌧️ ' + day.rain + '%</span>' +
+          '<span>💨 ' + day.wind + ' km/h</span></div>' +
+          '<p class="day-alert">' + day.alert + '</p>' +
+        '</article>';
+      }).join("");
+    }
+
+    citySelect.addEventListener("change", function() {
+      districtPicker.hidden = citySelect.value !== "熹讚市";
+      renderForecast(citySelect.value);
+    });
+    districtSelect.addEventListener("change", function() {
+      renderForecast(citySelect.value);
+    });
+
+    districtPicker.hidden = citySelect.value !== "熹讚市";
+    renderForecast(citySelect.value);
+
+    document.addEventListener("DOMContentLoaded", function() {
+      const pages = document.querySelectorAll(".page");
+      const mainPage = pages[0];
+
+      for (let index = 1; index < pages.length; index++) {
+        pages[index].remove();
+      }
+
+      Array.from(document.body.children).forEach(function(element) {
+        if (element !== mainPage && element.tagName !== "SCRIPT") {
+          element.remove();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
